@@ -95,7 +95,7 @@ export default class Molecule3D {
             pointA,
             pointB,
             radius,
-            0.1,
+            0.15,
             materialA,
             materialB,
           );
@@ -105,7 +105,7 @@ export default class Molecule3D {
             pointA,
             pointB,
             radius,
-            0.1,
+            0.15,
             materialA,
             materialB,
           );

@@ -83,8 +83,8 @@ export default class Molecule {
     for (let i = 0; i < numberOfBonds; i++) {
       line = lines.shift();
       bond = new Bond(
-        Number(line.slice(0, 3)),
-        Number(line.slice(3, 6)),
+        Number(line.slice(0, 3)) - 1,
+        Number(line.slice(3, 6)) - 1,
         Number(line.slice(6, 9)),
       );
       this.bonds.push(bond);

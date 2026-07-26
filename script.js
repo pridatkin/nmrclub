@@ -6,9 +6,9 @@ import Molecule from "./molecule.js";
 import Molecule3D from "./molecule3D.js";
 
 const drawBtn = document.querySelector("#drawBtn");
-const xyzInput = document.querySelector("#xyzInput");
+const dataInput = document.querySelector("#dataInput");
 
-// xyzInput.value = `24
+// dataInput.value = `24
 // Caffeine
 // H      -3.3804130    -1.1272367     0.5733036
 // N       0.9668296    -1.0737425    -0.8198227
@@ -35,7 +35,7 @@ const xyzInput = document.querySelector("#xyzInput");
 // H       0.3535322     3.2979060     2.5177747
 // H      -1.2074498     2.7537592     1.7203047`;
 
-xyzInput.value = `
+dataInput.value = `
   -ISIS-  01259611103D
 
 023024  0  0  0  0  0  0  0  0  0 V2000
@@ -135,8 +135,8 @@ let shape = null;
 
 function drawMolecule() {
   let molecule = new Molecule();
-  const xyzData = xyzInput.value;
-  molecule.loadFromData(xyzData);
+  const data = dataInput.value;
+  molecule.loadFromData(data);
 
   if (shape) {
     shape.removeFromScene(scene);

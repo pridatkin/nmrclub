@@ -31,119 +31,313 @@ export default class Molecule3D {
   constructor(molecule) {
     this.shapes = [];
 
-    let geometry = null;
-    let material = null;
-    let shape = null;
-    let atom = null;
-
-    for (atom of molecule.atoms) {
-      geometry = new THREE.SphereGeometry(
+    // --- Атомы (сферы) ---
+    for (const atom of molecule.atoms) {
+      const geometry = new THREE.SphereGeometry(
         radiusByElement[atom.element] / 4,
         16,
         16,
       );
-      material = new THREE.MeshStandardMaterial({
+      const material = new THREE.MeshStandardMaterial({
         color: colorsByElement[atom.element],
         roughness: 0.7,
       });
-      shape = new THREE.Mesh(geometry, material);
-      shape.position.set(atom.position.x, atom.position.y, atom.position.z);
-      this.shapes.push(shape);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(atom.position.x, atom.position.y, atom.position.z);
+      this.shapes.push(mesh);
     }
 
-    let pointA = null;
-    let pointB = null;
-    let midPoint = null;
-    let atom1 = null;
-    let atom2 = null;
+    // --- Связи ---
+    for (const bond of molecule.bonds) {
+      const atom1 = molecule.atoms[bond.atom1];
+      const atom2 = molecule.atoms[bond.atom2];
 
-    for (let bond of molecule.bonds) {
-      atom1 = molecule.atoms[bond.atom1];
-      atom2 = molecule.atoms[bond.atom2];
-
-      pointA = new THREE.Vector3(
+      const pointA = new THREE.Vector3(
         atom1.position.x,
         atom1.position.y,
         atom1.position.z,
       );
-
-      pointB = new THREE.Vector3(
+      const pointB = new THREE.Vector3(
         atom2.position.x,
         atom2.position.y,
         atom2.position.z,
       );
 
-      midPoint = new THREE.Vector3()
-        .copy(pointA)
-        .add(pointB)
-        .multiplyScalar(0.5);
+      const colorA = colorsByElement[atom1.element];
+      const colorB = colorsByElement[atom2.element];
+      const radius = 0.07; // можно настроить
 
-      material = new THREE.MeshStandardMaterial({
-        color: colorsByElement[atom1.element],
+      // Материалы для двух половин связи
+      const materialA = new THREE.MeshStandardMaterial({
+        color: colorA,
+        roughness: 0.7,
+      });
+      const materialB = new THREE.MeshStandardMaterial({
+        color: colorB,
         roughness: 0.7,
       });
 
-      shape = this.createCylinderBetweenPoints(pointA, midPoint, 0.1, material);
-      this.shapes.push(shape);
+      let bondGroup = null;
 
-      material = new THREE.MeshStandardMaterial({
-        color: colorsByElement[atom2.element],
-        roughness: 0.7,
-      });
+      switch (bond.type) {
+        case 1:
+        case 4: // одинарная связь
+          bondGroup = this.createSingleBondGradient(
+            pointA,
+            pointB,
+            radius,
+            materialA,
+            materialB,
+          );
+          break;
+        case 2: // двойная
+          bondGroup = this.createDoubleBondGradient(
+            pointA,
+            pointB,
+            radius,
+            0.1,
+            materialA,
+            materialB,
+          );
+          break;
+        case 3: // тройная
+          bondGroup = this.createTripleBondGradient(
+            pointA,
+            pointB,
+            radius,
+            0.1,
+            materialA,
+            materialB,
+          );
+          break;
+        default:
+          continue;
+      }
 
-      shape = this.createCylinderBetweenPoints(pointB, midPoint, 0.1, material);
-      this.shapes.push(shape);
+      if (bondGroup) {
+        this.shapes.push(bondGroup);
+      }
     }
   }
 
-  createCylinderBetweenPoints(pointA, pointB, radius, material) {
-    // Вектор от A к B
-    const direction = new THREE.Vector3().copy(pointB).sub(pointA);
-    const length = direction.length();
+  // ---------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ----------
 
-    // Если точки совпадают, цилиндр нулевой длины не имеет смысла
-    if (length === 0) return null;
+  /**
+   * Возвращает два ортогональных вектора, перпендикулярных заданному направлению.
+   */
+  getPerpendiculars(dir) {
+    const up =
+      Math.abs(dir.y) < 0.9
+        ? new THREE.Vector3(0, 1, 0)
+        : new THREE.Vector3(1, 0, 0);
+    const perp1 = new THREE.Vector3().crossVectors(dir, up).normalize();
+    if (perp1.length() < 0.001) {
+      const alt = new THREE.Vector3(0, 0, 1);
+      perp1.crossVectors(dir, alt).normalize();
+    }
+    const perp2 = new THREE.Vector3().crossVectors(dir, perp1).normalize();
+    return { perp1, perp2 };
+  }
 
-    // Средняя точка (центр цилиндра)
-    const midPoint = new THREE.Vector3()
+  /**
+   * Создаёт один стержень (цилиндр), состоящий из двух половин с разными цветами.
+   * @param {THREE.Vector3} pointA - начало
+   * @param {THREE.Vector3} pointB - конец
+   * @param {THREE.Vector3} dirNorm - нормализованное направление A→B
+   * @param {number} length - полная длина
+   * @param {THREE.Vector3} offsetVec - смещение оси стержня от центральной линии
+   * @param {number} radius - радиус стержня
+   * @param {THREE.Material} mat1 - материал для половины от A до середины
+   * @param {THREE.Material} mat2 - материал для половины от середины до B
+   * @param {number} segments - число сегментов по окружности
+   * @returns {THREE.Group} - группа с двумя полуцилиндрами
+   */
+  createHalfCylinders(
+    pointA,
+    pointB,
+    dirNorm,
+    length,
+    offsetVec,
+    radius,
+    mat1,
+    mat2,
+    segments = 16,
+  ) {
+    const group = new THREE.Group();
+    const halfLength = length / 2;
+    const mid = new THREE.Vector3()
       .copy(pointA)
       .add(pointB)
       .multiplyScalar(0.5);
 
-    // Геометрия цилиндра: высота = расстояние между точками
-    const geometry = new THREE.CylinderGeometry(radius, radius, length, 16);
-    const mesh = new THREE.Mesh(geometry, material);
-
-    // Позиционируем в центр
-    mesh.position.copy(midPoint);
-
-    // Ориентируем цилиндр вдоль направления
-    // Базовый вектор оси Y (0,1,0) должен совпасть с направлением (нормализованным)
-    const up = new THREE.Vector3(0, 1, 0);
-    const quat = new THREE.Quaternion().setFromUnitVectors(
-      up,
-      direction.clone().normalize(),
+    const geometry = new THREE.CylinderGeometry(
+      radius,
+      radius,
+      halfLength,
+      segments,
     );
-    mesh.quaternion.copy(quat);
+    const quat = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      dirNorm,
+    );
 
-    return mesh;
+    // Половина от A до середины (центр смещён от середины в сторону A на halfLength/2)
+    const mesh1 = new THREE.Mesh(geometry, mat1);
+    mesh1.position
+      .copy(mid)
+      .add(offsetVec)
+      .add(dirNorm.clone().multiplyScalar(-halfLength / 2));
+    mesh1.quaternion.copy(quat);
+    group.add(mesh1);
+
+    // Половина от середины до B (центр смещён от середины в сторону B на halfLength/2)
+    const mesh2 = new THREE.Mesh(geometry, mat2);
+    mesh2.position
+      .copy(mid)
+      .add(offsetVec)
+      .add(dirNorm.clone().multiplyScalar(halfLength / 2));
+    mesh2.quaternion.copy(quat);
+    group.add(mesh2);
+
+    return group;
   }
 
+  // ---------- ОДИНАРНАЯ СВЯЗЬ С ГРАДИЕНТОМ ----------
+  createSingleBondGradient(pointA, pointB, radius, matA, matB, segments = 16) {
+    const dir = new THREE.Vector3().copy(pointB).sub(pointA);
+    const length = dir.length();
+    if (length === 0) return null;
+    const dirNorm = dir.clone().normalize();
+
+    const offsetVec = new THREE.Vector3(0, 0, 0); // смещения нет
+    return this.createHalfCylinders(
+      pointA,
+      pointB,
+      dirNorm,
+      length,
+      offsetVec,
+      radius,
+      matA,
+      matB,
+      segments,
+    );
+  }
+
+  // ---------- ДВОЙНАЯ СВЯЗЬ С ГРАДИЕНТОМ ----------
+  createDoubleBondGradient(
+    pointA,
+    pointB,
+    radius,
+    offset,
+    matA,
+    matB,
+    segments = 16,
+  ) {
+    const dir = new THREE.Vector3().copy(pointB).sub(pointA);
+    const length = dir.length();
+    if (length === 0) return null;
+    const dirNorm = dir.clone().normalize();
+
+    const { perp1 } = this.getPerpendiculars(dirNorm);
+
+    const group = new THREE.Group();
+
+    // Первый стержень (+offset)
+    const offsetVec1 = perp1.clone().multiplyScalar(offset);
+    const g1 = this.createHalfCylinders(
+      pointA,
+      pointB,
+      dirNorm,
+      length,
+      offsetVec1,
+      radius,
+      matA,
+      matB,
+      segments,
+    );
+    group.add(g1);
+
+    // Второй стержень (-offset)
+    const offsetVec2 = perp1.clone().multiplyScalar(-offset);
+    const g2 = this.createHalfCylinders(
+      pointA,
+      pointB,
+      dirNorm,
+      length,
+      offsetVec2,
+      radius,
+      matA,
+      matB,
+      segments,
+    );
+    group.add(g2);
+
+    return group;
+  }
+
+  // ---------- ТРОЙНАЯ СВЯЗЬ С ГРАДИЕНТОМ ----------
+  createTripleBondGradient(
+    pointA,
+    pointB,
+    radius,
+    offset,
+    matA,
+    matB,
+    segments = 16,
+  ) {
+    const dir = new THREE.Vector3().copy(pointB).sub(pointA);
+    const length = dir.length();
+    if (length === 0) return null;
+    const dirNorm = dir.clone().normalize();
+
+    const { perp1, perp2 } = this.getPerpendiculars(dirNorm);
+
+    const group = new THREE.Group();
+    const angles = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3];
+
+    for (const angle of angles) {
+      const direction = new THREE.Vector3()
+        .addScaledVector(perp1, Math.cos(angle))
+        .addScaledVector(perp2, Math.sin(angle))
+        .normalize();
+      const offsetVec = direction.multiplyScalar(offset);
+      const g = this.createHalfCylinders(
+        pointA,
+        pointB,
+        dirNorm,
+        length,
+        offsetVec,
+        radius,
+        matA,
+        matB,
+        segments,
+      );
+      group.add(g);
+    }
+
+    return group;
+  }
+
+  // ---------- УПРАВЛЕНИЕ СЦЕНОЙ ----------
   remove() {
-    for (let shape of this.shapes) {
-      shape.geometry.dispose();
-      shape.material.dispose();
+    for (const shape of this.shapes) {
+      shape.geometry?.dispose();
+      if (Array.isArray(shape.material)) {
+        shape.material.forEach((m) => m.dispose());
+      } else {
+        shape.material?.dispose();
+      }
     }
   }
 
   addToScene(scene) {
-    for (let shape of this.shapes) {
+    for (const shape of this.shapes) {
       scene.add(shape);
     }
   }
 
   removeFromScene(scene) {
-    for (let shape of this.shapes) {
+    for (const shape of this.shapes) {
       scene.remove(shape);
     }
   }

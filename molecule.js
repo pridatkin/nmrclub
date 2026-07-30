@@ -17,7 +17,7 @@ class Bond {
   }
 }
 
-export default class Molecule {
+export class Molecule {
   constructor(name = "") {
     this.name = name;
     this.atoms = [];
@@ -27,8 +27,10 @@ export default class Molecule {
   loadFromData(data) {
     const lines = data.split("\n");
     let n = Number(lines[0]);
-    if (data.indexOf("V2000") !== -1 || data.indexOf("V3000") !== -1) {
+    if (data.indexOf("V2000") !== -1) {
       this.loadFromMolData(lines);
+    } else if (data.indexOf("V3000") !== -1) {
+      console.log("V3000 format not supported");
     } else if (!isNaN(n) && lines.length === n + 2) {
       this.loadFromXYZData(lines);
     }
@@ -91,4 +93,44 @@ export default class Molecule {
     }
   }
 }
-//bonds
+
+export class MolecularGraph {
+  constructor(molecule) {
+    this.molecule = molecule;
+    this.adjacencyList = new Map(); // key: индекс атома, value: массив соседей
+    this.bondMap = new Map(); // key: "i-j", value: объект связи (тип, порядок)
+    this.buildGraph();
+  }
+
+  buildGraph() {
+    const n = this.molecule.atoms.length;
+
+    for (let i = 0; i < n; i++) {
+      this.adjacencyList.set(i, []);
+    }
+
+    for (const bond of this.molecule.bonds) {
+      const { atom1, atom2, type } = bond;
+      // Добавляем соседей в обе стороны (неориентированный граф)
+      this.adjacencyList.get(atom1).push(atom2);
+      this.adjacencyList.get(atom2).push(atom1);
+      // Сохраняем информацию о связи
+      const key = this._bondKey(atom1, atom2);
+      this.bondMap.set(key, type);
+    }
+  }
+
+  _bondKey(i, j) {
+    return i < j ? `${i}-${j}` : `${j}-${i}`;
+  }
+
+  getNeighbors(i) {
+    return this.adjacencyList.get(i) || [];
+  }
+
+  getBondType(i, j) {
+    const key = this._bondKey(i, j);
+    const bond = this.bondMap.get(key);
+    return bond || null;
+  }
+}

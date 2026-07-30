@@ -65,7 +65,8 @@ export default class Molecule3D {
 
       const colorA = colorsByElement[atom1.element];
       const colorB = colorsByElement[atom2.element];
-      const radius = 0.07; // можно настроить
+      const radius = 0.07;
+      const offset = 0.12;
 
       // Материалы для двух половин связи
       const materialA = new THREE.MeshStandardMaterial({
@@ -80,8 +81,7 @@ export default class Molecule3D {
       let bondGroup = null;
 
       switch (bond.type) {
-        case 1:
-        case 4: // одинарная связь
+        case 1: // одинарная связь
           bondGroup = this.createSingleBondGradient(
             pointA,
             pointB,
@@ -95,7 +95,7 @@ export default class Molecule3D {
             pointA,
             pointB,
             radius,
-            0.15,
+            offset,
             materialA,
             materialB,
           );
@@ -105,7 +105,17 @@ export default class Molecule3D {
             pointA,
             pointB,
             radius,
-            0.15,
+            offset,
+            materialA,
+            materialB,
+          );
+          break;
+        case 4: // ароматическая
+          bondGroup = this.createAromaticBondGradient(
+            pointA,
+            pointB,
+            radius,
+            offset,
             materialA,
             materialB,
           );
@@ -238,12 +248,12 @@ export default class Molecule3D {
     if (length === 0) return null;
     const dirNorm = dir.clone().normalize();
 
-    const { perp1 } = this.getPerpendiculars(dirNorm);
+    const { perp1, perp2 } = this.getPerpendiculars(dirNorm);
 
     const group = new THREE.Group();
 
     // Первый стержень (+offset)
-    const offsetVec1 = perp1.clone().multiplyScalar(offset);
+    const offsetVec1 = perp2.clone().multiplyScalar(offset);
     const g1 = this.createHalfCylinders(
       pointA,
       pointB,
@@ -258,7 +268,7 @@ export default class Molecule3D {
     group.add(g1);
 
     // Второй стержень (-offset)
-    const offsetVec2 = perp1.clone().multiplyScalar(-offset);
+    const offsetVec2 = perp2.clone().multiplyScalar(-offset);
     const g2 = this.createHalfCylinders(
       pointA,
       pointB,
@@ -314,6 +324,58 @@ export default class Molecule3D {
       );
       group.add(g);
     }
+
+    return group;
+  }
+
+  // ---------- АРОМАТИЧЕСКАЯ СВЯЗЬ С ГРАДИЕНТОМ ----------
+  createAromaticBondGradient(
+    pointA,
+    pointB,
+    radius,
+    offset,
+    matA,
+    matB,
+    segments = 16,
+  ) {
+    const dir = new THREE.Vector3().copy(pointB).sub(pointA);
+    const length = dir.length();
+    if (length === 0) return null;
+    const dirNorm = dir.clone().normalize();
+
+    const { perp1, perp2 } = this.getPerpendiculars(dirNorm);
+
+    const group = new THREE.Group();
+
+    // Первый стержень (+offset)
+    const offsetVec1 = perp2.clone().multiplyScalar(offset);
+    const g1 = this.createHalfCylinders(
+      pointA,
+      pointB,
+      dirNorm,
+      length,
+      offsetVec1,
+      radius,
+      matA,
+      matB,
+      segments,
+    );
+    group.add(g1);
+
+    // Второй стержень (-offset)
+    const offsetVec2 = perp2.clone().multiplyScalar(-offset);
+    const g2 = this.createHalfCylinders(
+      pointA,
+      pointB,
+      dirNorm,
+      length,
+      offsetVec2,
+      0.03,
+      matA,
+      matB,
+      segments,
+    );
+    group.add(g2);
 
     return group;
   }

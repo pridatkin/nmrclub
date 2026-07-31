@@ -1,11 +1,9 @@
 class Atom {
   constructor(element, x = 0, y = 0, z = 0) {
     this.element = element;
-    this.position = {
-      x: x,
-      y: y,
-      z: z,
-    };
+    this.x = x;
+    this.y = y;
+    this.z = z;
   }
 }
 
@@ -49,13 +47,9 @@ export class Molecule {
     for (let line of lines) {
       //console.log(line);
       let data = line.split(/\s+/);
-      atom = new Atom(
-        data[0],
-        Number(data[1]),
-        Number(data[2]),
-        Number(data[3]),
+      this.addAtom(
+        new Atom(data[0], Number(data[1]), Number(data[2]), Number(data[3])),
       );
-      this.atoms.push(atom);
     }
   }
 

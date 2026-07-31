@@ -43,7 +43,7 @@ export default class Molecule3D {
         roughness: 0.7,
       });
       const mesh = new THREE.Mesh(geometry, material);
-      mesh.position.set(atom.position.x, atom.position.y, atom.position.z);
+      mesh.position.set(atom.x, atom.y, atom.z);
       this.shapes.push(mesh);
     }
 
@@ -52,16 +52,8 @@ export default class Molecule3D {
       const atom1 = molecule.atoms[bond.atom1];
       const atom2 = molecule.atoms[bond.atom2];
 
-      const pointA = new THREE.Vector3(
-        atom1.position.x,
-        atom1.position.y,
-        atom1.position.z,
-      );
-      const pointB = new THREE.Vector3(
-        atom2.position.x,
-        atom2.position.y,
-        atom2.position.z,
-      );
+      const pointA = new THREE.Vector3(atom1.x, atom1.y, atom1.z);
+      const pointB = new THREE.Vector3(atom2.x, atom2.y, atom2.z);
 
       const colorA = colorsByElement[atom1.element];
       const colorB = colorsByElement[atom2.element];

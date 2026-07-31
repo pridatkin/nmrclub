@@ -6,6 +6,7 @@ import { Molecule, MolecularGraph } from "./molecule.js";
 import Molecule3D from "./molecule3D.js";
 
 const drawBtn = document.querySelector("#drawBtn");
+const bondBtn = document.querySelector("#bondBtn");
 const dataInput = document.querySelector("#dataInput");
 
 // dataInput.value = `24
@@ -38,7 +39,7 @@ const dataInput = document.querySelector("#dataInput");
 dataInput.value = `2519
   -OEChem-07302611103D
 
- 24 25  0     0  0  0  0  0  0999 V2000
+ 25 25  0     0  0  0  0  0  0999 V2000
     0.4700    2.5688    0.0006 O   0  0  0  0  0  0  0  0  0  0  0  0
    -3.1271   -0.4436   -0.0003 O   0  0  0  0  0  0  0  0  0  0  0  0
    -0.9686   -1.3125    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0
@@ -63,6 +64,7 @@ dataInput.value = `2519
    -1.8087    3.1651   -0.0003 H   0  0  0  0  0  0  0  0  0  0  0  0
    -2.9322    2.1027    0.8881 H   0  0  0  0  0  0  0  0  0  0  0  0
    -2.9346    2.1021   -0.8849 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.6346    2.1021   -0.8849 H   0  0  0  0  0  0  0  0  0  0  0  0
   1  9  2  0  0  0  0
   2 10  2  0  0  0  0
   3  8  1  0  0  0  0
@@ -133,6 +135,7 @@ function render() {
 render();
 
 drawBtn.addEventListener("click", drawMolecule);
+bondBtn.addEventListener("click", calcBonds);
 
 let shape = null;
 let molecule = null;
@@ -142,11 +145,13 @@ function drawMolecule() {
   molecule = new Molecule();
   const data = dataInput.value;
   molecule.loadFromData(data);
+  molecule.calcDistanseMatrix();
 
-  molGraph = new MolecularGraph(molecule);
+  //molGraph = new MolecularGraph(molecule);
 
   console.log(molecule);
-  console.log(molGraph);
+  console.log(molecule.distanceMatrix);
+  //console.log(molGraph);
 
   if (shape) {
     shape.removeFromScene(scene);
@@ -156,3 +161,24 @@ function drawMolecule() {
   shape = new Molecule3D(molecule);
   shape.addToScene(scene);
 }
+
+function calcBonds() {
+  molecule = new Molecule();
+  const data = dataInput.value;
+  molecule.loadFromData(data);
+  molecule.calcDistanseMatrix();
+  molecule.calcBonds();
+
+  //molGraph = new MolecularGraph(molecule);
+  //console.log(molGraph);
+
+  if (shape) {
+    shape.removeFromScene(scene);
+    shape.remove();
+  }
+
+  shape = new Molecule3D(molecule);
+  shape.addToScene(scene);
+}
+
+drawMolecule();

@@ -1,45 +1,42 @@
 import * as THREE from "three";
 
-const colorsByElement = {
-  H: 0xffffff, // white
-  O: 0xf00000, // red
-  C: 0xc8c8c8, // light grey
-  N: 0x8f8fff, // blue
-  Cl: 0x00ff00, //green
-  P: 0xffa500, // orange
-  S: 0xffc832, // yellow
-  F: 0xdaa520, // golden
-  Lp: 0xffffff, // black
-};
-
-const radiusByElement = {
-  H: 1.2,
-  O: 1.52,
-  C: 1.7,
-  N: 1.55,
-  Cl: 1.75,
-  F: 1.47,
-  S: 1.8,
-  P: 1.8,
-  Lp: 0,
-};
-
-Object.freeze(colorsByElement);
-Object.freeze(radiusByElement);
-
 export default class Molecule3D {
+  static colorsByElement = {
+    H: 0xffffff, // white
+    O: 0xf00000, // red
+    C: 0xc8c8c8, // light grey
+    N: 0x8f8fff, // blue
+    Cl: 0x00ff00, //green
+    P: 0xffa500, // orange
+    S: 0xffc832, // yellow
+    F: 0xdaa520, // golden
+    Lp: 0xffffff, // black
+  };
+
+  static radiusByElement = {
+    H: 1.2,
+    O: 1.52,
+    C: 1.7,
+    N: 1.55,
+    Cl: 1.75,
+    F: 1.47,
+    S: 1.8,
+    P: 1.8,
+    Lp: 0,
+  };
+
   constructor(molecule) {
     this.shapes = [];
 
     // --- Атомы (сферы) ---
     for (const atom of molecule.atoms) {
       const geometry = new THREE.SphereGeometry(
-        radiusByElement[atom.element] / 4,
+        Molecule3D.radiusByElement[atom.element] / 4,
         16,
         16,
       );
       const material = new THREE.MeshStandardMaterial({
-        color: colorsByElement[atom.element],
+        color: Molecule3D.colorsByElement[atom.element],
         roughness: 0.7,
       });
       const mesh = new THREE.Mesh(geometry, material);
@@ -55,8 +52,8 @@ export default class Molecule3D {
       const pointA = new THREE.Vector3(atom1.x, atom1.y, atom1.z);
       const pointB = new THREE.Vector3(atom2.x, atom2.y, atom2.z);
 
-      const colorA = colorsByElement[atom1.element];
-      const colorB = colorsByElement[atom2.element];
+      const colorA = Molecule3D.colorsByElement[atom1.element];
+      const colorB = Molecule3D.colorsByElement[atom2.element];
       const radius = 0.07;
       const offset = 0.12;
 

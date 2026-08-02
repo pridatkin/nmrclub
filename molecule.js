@@ -1,3 +1,5 @@
+import { ElementData } from "./elementData.js";
+
 class Atom {
   constructor(element, x = 0, y = 0, z = 0) {
     this.element = element;
@@ -17,28 +19,6 @@ class Bond {
 
 export class Molecule {
   static kTol = 1.2; // Коэффициент допустимого растяжения для связей
-
-  static defaultRadByElement = {
-    H: 0.31,
-    C: 0.75,
-    N: 0.71,
-    O: 0.66,
-    F: 0.57,
-    P: 1.07,
-    S: 1.05,
-    Cl: 1.02,
-  };
-
-  static coordNumByElement = {
-    H: 1,
-    C: 4,
-    N: 3,
-    O: 2,
-    F: 1,
-    P: 5,
-    S: 6,
-    Cl: 1,
-  };
 
   constructor(name = "") {
     this.name = name;
@@ -77,8 +57,8 @@ export class Molecule {
     this.bondMatrix = Array.from({ length: n }, () => new Array(n).fill(0));
     for (let i = 0; i < n; i++) {
       for (let j = i + 1; j < n; j++) {
-        const r1 = Molecule.defaultRadByElement[this.atoms[i].element];
-        const r2 = Molecule.defaultRadByElement[this.atoms[j].element];
+        const r1 = ElementData[this.atoms[i].element].covalentRadius;
+        const r2 = ElementData[this.atoms[j].element].covalentRadius;
         const d = this.distanceMatrix[i][j];
         if (d <= (r1 + r2) * Molecule.kTol) {
           this.bondMatrix[i][j] = this.bondMatrix[j][i] = 1;
@@ -91,7 +71,7 @@ export class Molecule {
     const n = this.atoms.length;
     for (let i = 0; i < n; i++) {
       let bondNum = this.bondMatrix[i].filter((item) => item !== 0).length;
-      const coordNum = Molecule.coordNumByElement[this.atoms[i].element];
+      const coordNum = ElementData[this.atoms[i].element].coordNumber;
       while (bondNum > coordNum) {
         let maxD = 0;
         let maxJ = null;

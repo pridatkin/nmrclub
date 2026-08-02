@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TrackballControls } from "three/addons/controls/TrackballControls.js";
 
-import { Molecule, MolecularGraph } from "./molecule.js";
+import { Molecule, MolecularAnalyzer } from "./molecule.js";
 import Molecule3D from "./molecule3D.js";
 
 const drawBtn = document.querySelector("#drawBtn");
@@ -144,13 +144,8 @@ function drawMolecule() {
   molecule = new Molecule();
   const data = dataInput.value;
   molecule.loadFromData(data);
-  molecule.calcDistanseMatrix();
-
-  //molGraph = new MolecularGraph(molecule);
 
   console.log(molecule);
-  console.log(molecule.distanceMatrix);
-  //console.log(molGraph);
 
   if (shape) {
     shape.removeFromScene(scene);
@@ -165,11 +160,8 @@ function calcBonds() {
   molecule = new Molecule();
   const data = dataInput.value;
   molecule.loadFromData(data);
-  molecule.calcDistanseMatrix();
-  molecule.calcBonds();
-
-  //molGraph = new MolecularGraph(molecule);
-  //console.log(molGraph);
+  const molModel = new MolecularAnalyzer(molecule);
+  molModel.calcBonds();
 
   if (shape) {
     shape.removeFromScene(scene);

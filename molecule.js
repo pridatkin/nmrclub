@@ -50,10 +50,10 @@ export class Molecule {
       //console.log(line);
       let data = line.split(/\s+/);
       atom = new Atom(
-        line.slice(30, line.length).trim().split(/\s+/)[0],
-        Number(line.slice(0, 10)),
-        Number(line.slice(10, 20)),
-        Number(line.slice(20, 30)),
+        data[0],
+        Number(data[1]),
+        Number(data[2]),
+        Number(data[3]),
       );
       this.atoms.push(atom);
     }
@@ -92,6 +92,8 @@ export class Molecule {
       this.bonds.push(bond);
     }
   }
+
+  buildBondsFromGraph(graph) {} // Функция загрузки связей из графа
 }
 
 export class MolecularAnalyzer {
@@ -107,9 +109,10 @@ export class MolecularAnalyzer {
     const distMatrix = this.computeDistanceMatrix(atoms);
     const bondMatrix = this.buildInitialBondMatrix(atoms, distMatrix);
     this.enforceCoordNumbers(atoms, bondMatrix, distMatrix);
-    this.molecule.bonds = this.matrixToBonds(bondMatrix);
+    this.graph = new MolecularGraph(bondMatrix, distMatrix);
 
-    //this.graph = new MolecularGraph(this.molecule, distMatrix);
+    this.molecule.bonds = this.matrixToBonds(bondMatrix);
+    //this.molecule.buildBondsFromGraph(this.graph);
   }
 
   computeDistanceMatrix(atoms) {
@@ -186,43 +189,49 @@ export class MolecularAnalyzer {
   }
 }
 
-// class MolecularGraph {
-//   constructor(molecule) {
-//     this.molecule = molecule;
-//     this.adjacencyList = new Map(); // key: индекс атома, value: массив соседей
-//     this.bondMap = new Map(); // key: "i-j", value: объект связи (тип, порядок)
-//     this.buildGraph();
-//   }
+class MolecularGraph {
+  constructor(bondMatrix, distMatrix) {
+    this.adjacencyList = new Map(); // index → [neighbors]
+    this.bondInfo = new Map(); // "i-j" → { type: number, distance: number }
+    this.build(bondMatrix, distMatrix);
+  }
 
-//   buildGraph() {
-//     const n = this.molecule.atoms.length;
+  build(bondMatrix, distMatrix) {
+    const n = this.bondMatrix.length;
 
-//     for (let i = 0; i < n; i++) {
-//       this.adjacencyList.set(i, []);
-//     }
+    for (let i = 0; i < n; i++) {
+      this.adjacencyList.set(i, []);
+    }
 
-//     for (const bond of this.molecule.bonds) {
-//       const { atom1, atom2, type } = bond;
-//       // Добавляем соседей в обе стороны (неориентированный граф)
-//       this.adjacencyList.get(atom1).push(atom2);
-//       this.adjacencyList.get(atom2).push(atom1);
-//       // Сохраняем информацию о связи
-//       const key = this._bondKey(atom1, atom2);
-//       this.bondMap.set(key, type);
-//     }
-//   }
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        if (bondMatrix[i][j] !== 0) {
+          this.adjacencyList.get(i).push(j);
+          this.adjacencyList.get(j).push(i);
+          const key = `${i}-${j}`;
+          this.bondInfo.set(key, {
+            type: bondMatrix[i][j],
+            distance: distMatrix[i][j],
+          });
+        }
+      }
+    }
+  }
 
-//   _bondKey(i, j) {
-//     return i < j ? `${i}-${j}` : `${j}-${i}`;
-//   }
+  getBondType(i, j) {
+    return this.bondInfo.get(this.key(i, j))?.type ?? null;
+  }
 
-//   getNeighbors(i) {
-//     return this.adjacencyList.get(i) || [];
-//   }
+  getBondDistance(i, j) {
+    return this.bondInfo.get(this.key(i, j))?.distance ?? null;
+  }
 
-//   getBondType(i, j) {
-//     const key = this._bondKey(i, j);
-//     const bond = this.bondMap.get(key);
-//     return bond || null;
-//   }
-// }
+  setBondType(i, j, type) {
+    const info = this.bondInfo.get(this.key(i, j));
+    if (info) info.type = type;
+  }
+
+  key(i, j) {
+    return i < j ? `${i}-${j}` : `${j}-${i}`;
+  }
+}

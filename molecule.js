@@ -93,7 +93,14 @@ export class Molecule {
     }
   }
 
-  buildBondsFromGraph(graph) {} // Функция загрузки связей из графа
+  buildBondsFromGraph(graph) {
+    this.bonds = [];
+    for (let bond of graph.bondInfo) {
+      const [atom1, atom2] = bond[0].split("-").map(Number);
+      const type = bond[1].type;
+      this.bonds.push(new Bond(atom1, atom2, type));
+    }
+  }
 }
 
 export class MolecularAnalyzer {
@@ -110,9 +117,8 @@ export class MolecularAnalyzer {
     const bondMatrix = this.buildInitialBondMatrix(atoms, distMatrix);
     this.enforceCoordNumbers(atoms, bondMatrix, distMatrix);
     this.graph = new MolecularGraph(bondMatrix, distMatrix);
-
-    this.molecule.bonds = this.matrixToBonds(bondMatrix);
-    //this.molecule.buildBondsFromGraph(this.graph);
+    this.molecule.buildBondsFromGraph(this.graph);
+    console.log(this.molecule.bonds);
   }
 
   computeDistanceMatrix(atoms) {
@@ -172,21 +178,6 @@ export class MolecularAnalyzer {
       }
     }
   }
-
-  matrixToBonds(bondMatrix) {
-    const bonds = [];
-    const n = bondMatrix.length;
-
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        if (bondMatrix[i][j] !== 0) {
-          bonds.push(new Bond(i, j, bondMatrix[i][j]));
-        }
-      }
-    }
-
-    return bonds;
-  }
 }
 
 class MolecularGraph {
@@ -197,7 +188,7 @@ class MolecularGraph {
   }
 
   build(bondMatrix, distMatrix) {
-    const n = this.bondMatrix.length;
+    const n = bondMatrix.length;
 
     for (let i = 0; i < n; i++) {
       this.adjacencyList.set(i, []);

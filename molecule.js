@@ -37,7 +37,6 @@ export class Molecule {
   }
 
   loadFromXYZData(lines) {
-    //console.log("loadFromXYZData");
     this.atoms = [];
 
     //let n = Number(shift(lines));
@@ -47,7 +46,6 @@ export class Molecule {
     let atom = null;
 
     for (let line of lines) {
-      //console.log(line);
       let data = line.split(/\s+/);
       atom = new Atom(
         data[0],
@@ -60,12 +58,11 @@ export class Molecule {
   }
 
   loadFromMolData(lines) {
-    //console.log("loadFromMolData");
     lines.splice(0, 3);
     const numberOfAtoms = Number(lines[0].slice(0, 3));
     const numberOfBonds = Number(lines[0].slice(3, 6));
 
-    console.log(lines.shift());
+    lines.shift();
 
     let line = null;
     let atom = null;
@@ -118,7 +115,6 @@ export class MolecularAnalyzer {
     this.enforceCoordNumbers(atoms, bondMatrix, distMatrix);
     this.graph = new MolecularGraph(bondMatrix, distMatrix);
     this.molecule.buildBondsFromGraph(this.graph);
-    console.log(this.molecule.bonds);
   }
 
   computeDistanceMatrix(atoms) {

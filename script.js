@@ -145,8 +145,6 @@ function drawMolecule() {
   const data = dataInput.value;
   molecule.loadFromData(data);
 
-  console.log(molecule);
-
   if (shape) {
     shape.removeFromScene(scene);
     shape.remove();

@@ -2,12 +2,60 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TrackballControls } from "three/addons/controls/TrackballControls.js";
 
-import { Molecule, MolecularAnalyzer } from "./molecule.js";
+import Molecule from "./molecule.js";
 import Molecule3D from "./molecule3D.js";
+import MolecularAnalyzer from "./molecularAnalyzer.js";
 
 const drawBtn = document.querySelector("#drawBtn");
 const bondBtn = document.querySelector("#bondBtn");
 const dataInput = document.querySelector("#dataInput");
+const fileSelect = document.querySelector("#fileSelect");
+
+async function loadFileList() {
+  try {
+    const response = await fetch("/api/files");
+    if (!response.ok) throw new Error("Ошибка загрузки списка");
+    const files = await response.json();
+    fileSelect.innerHTML = '<option value="">-- Выберите файл --</option>';
+    files.forEach((file) => {
+      const option = document.createElement("option");
+      option.value = file;
+      option.textContent = file;
+      fileSelect.appendChild(option);
+    });
+  } catch (error) {
+    console.error("Не удалось загрузить список файлов:", error);
+    fileSelect.innerHTML = '<option value="">Ошибка загрузки</option>';
+  }
+}
+
+// Загружаем содержимое выбранного файла
+async function loadFileContent(filename) {
+  if (!filename) {
+    dataInput.value = "";
+    return;
+  }
+  try {
+    const response = await fetch(`/api/file/${encodeURIComponent(filename)}`);
+    if (!response.ok) throw new Error("Ошибка загрузки файла");
+    const content = await response.text();
+    dataInput.value = content;
+    // Можно автоматически перерисовать молекулу (опционально)
+    // drawMolecule(); // раскомментируйте, если хотите рисовать сразу
+  } catch (error) {
+    console.error("Не удалось загрузить файл:", error);
+    dataInput.value = "";
+  }
+}
+
+// Событие при выборе файла
+fileSelect.addEventListener("change", () => {
+  const selected = fileSelect.value;
+  loadFileContent(selected);
+});
+
+// Загружаем список при старте
+loadFileList();
 
 dataInput.value = `celecoxib.mol
 
